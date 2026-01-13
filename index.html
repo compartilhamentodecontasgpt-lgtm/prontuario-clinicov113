@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0C10" />
+  <title>BTX Agenda & Prontuário</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img class="brand__icon" src="assets/icons/icon-192.png" alt="BTX" />
+        <div>
+          <div class="brand__title">BTX Clinic</div>
+          <div class="brand__sub">Agenda + Prontuário (offline-first)</div>
+        </div>
+      </div>
+
+      <button class="navbtn" data-view="schedule">
+        <span>📅</span><span>Agenda</span>
+      </button>
+      <button class="navbtn" data-view="patients">
+        <span>👤</span><span>Pacientes</span>
+      </button>
+      <button class="navbtn" data-view="rx">
+        <span>💊</span><span>Receituário</span>
+      </button>
+      <button class="navbtn" data-view="docs">
+        <span>📄</span><span>Documentos</span>
+      </button>
+      <button class="navbtn" data-view="backup">
+        <span>🧰</span><span>Backup</span>
+      </button>
+
+      <div class="sidebar__footer">
+        <div class="pill" id="storagePill">Carregando…</div>
+        <div class="muted tiny">v1.0 • BTXTech</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="iconbtn" id="menuBtn" title="Menu">☰</button>
+        <div class="topbar__title" id="topTitle">Agenda</div>
+        <div class="topbar__actions">
+          <button class="btn" id="quickNewPatient">+ Paciente</button>
+          <button class="btn btn--ghost" id="quickTodayPdf">PDF Hoje</button>
+        </div>
+      </header>
+
+      <section class="content">
+        <!-- SCHEDULE -->
+        <section class="view" id="view-schedule">
+          <div class="grid2">
+            <div class="card">
+              <div class="card__head">
+                <h2>Agenda do dia</h2>
+                <div class="row gap">
+                  <input class="input" type="date" id="scheduleDate" />
+                  <button class="btn" id="newAppointmentBtn">+ Agendar</button>
+                </div>
+              </div>
+              <div class="card__body">
+                <div id="scheduleList" class="list"></div>
+              </div>
+            </div>
+
+            <div class="card" id="scheduleSideCard">
+              <div class="card__head">
+                <h2>Atalho rápido</h2>
+              </div>
+              <div class="card__body">
+                <div class="muted">Selecione um item da agenda para ver ações.</div>
+                <div id="scheduleQuick" class="stack" style="margin-top: 12px;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PATIENTS -->
+        <section class="view" id="view-patients" hidden>
+          <div class="grid2">
+            <div class="card">
+              <div class="card__head">
+                <h2>Pacientes</h2>
+                <div class="row gap">
+                  <input class="input" id="patientSearch" placeholder="Buscar por nome, telefone, tag…" />
+                  <button class="btn" id="newPatientBtn">+ Novo</button>
+                </div>
+              </div>
+              <div class="card__body">
+                <div id="patientsList" class="list"></div>
+              </div>
+            </div>
+
+            <div class="card" id="patientDetailCard">
+              <div class="card__head">
+                <h2 id="patientDetailTitle">Selecione um paciente</h2>
+                <div class="row gap">
+                  <button class="btn" id="newEncounterBtn" disabled>+ Nova visita</button>
+                  <button class="btn btn--ghost" id="patientPdfBtn" disabled>PDF Prontuário</button>
+                </div>
+              </div>
+              <div class="card__body">
+                <div id="patientDetail" class="stack"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ENCOUNTER EDITOR (MODAL) -->
+        <div class="modal" id="encounterModal" hidden>
+          <div class="modal__panel">
+            <div class="modal__head">
+              <div>
+                <div class="modal__title">Visita / Evolução</div>
+                <div class="muted tiny" id="encounterMeta"></div>
+              </div>
+              <button class="iconbtn" id="closeEncounter" title="Fechar">✕</button>
+            </div>
+
+            <div class="modal__body">
+              <div class="grid2">
+                <div class="stack">
+                  <label class="label">Queixa principal</label>
+                  <input class="input" id="encChief" placeholder="Ex: dor, retorno, controle…" />
+
+                  <label class="label">Subjetivo</label>
+                  <textarea class="textarea" id="encSubj" rows="5" placeholder="História, sintomas, contexto…"></textarea>
+
+                  <label class="label">Objetivo</label>
+                  <textarea class="textarea" id="encObj" rows="4" placeholder="Exame físico, achados…"></textarea>
+
+                  <label class="label">Avaliação</label>
+                  <textarea class="textarea" id="encAssess" rows="3" placeholder="Hipóteses, diagnóstico, CID opcional…"></textarea>
+
+                  <label class="label">Plano / Conduta</label>
+                  <textarea class="textarea" id="encPlan" rows="5" placeholder="Tratamento, orientações, retornos…"></textarea>
+                </div>
+
+                <div class="stack">
+                  <div class="card card--inner">
+                    <div class="card__head">
+                      <h3>Receita nesta visita</h3>
+                      <button class="btn btn--ghost" id="openRxFromEncounter">Abrir receituário</button>
+                    </div>
+                    <div class="card__body">
+                      <div id="encRxPreview" class="rxPreview muted">Nenhuma receita vinculada.</div>
+                    </div>
+                  </div>
+
+                  <div class="card card--inner">
+                    <div class="card__head">
+                      <h3>Documentos</h3>
+                    </div>
+                    <div class="card__body">
+                      <div class="row gap wrap">
+                        <button class="btn" id="encRxPdfBtn">PDF Receita</button>
+                        <button class="btn" id="encReceiptBtn">Recibo</button>
+                        <button class="btn" id="encLaudoBtn">Laudo simples</button>
+                      </div>
+                      <div class="muted tiny" style="margin-top: 10px;">Os PDFs são gerados sob demanda (não pesam o banco).</div>
+                    </div>
+                  </div>
+
+                  <div class="row gap" style="justify-content:flex-end; margin-top: 8px;">
+                    <button class="btn btn--ghost" id="markDoneBtn">Marcar como feito</button>
+                    <button class="btn" id="saveEncounterBtn">Salvar</button>
+                  </div>
+                  <div class="muted tiny" id="autosaveHint">Autosave ativo.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RX -->
+        <section class="view" id="view-rx" hidden>
+          <div class="grid2">
+            <div class="card">
+              <div class="card__head">
+                <h2>Receituário inteligente</h2>
+                <div class="row gap">
+                  <select class="input" id="rxPatientSelect"></select>
+                  <button class="btn" id="rxNewDraft">Nova receita</button>
+                </div>
+              </div>
+              <div class="card__body">
+                <div class="pillrow" id="rxCats"></div>
+                <div id="rxPresetList" class="list" style="margin-top: 12px;"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card__head">
+                <h2>Montagem</h2>
+                <div class="row gap">
+                  <button class="btn" id="rxPdfBtn">Gerar PDF</button>
+                  <button class="btn btn--ghost" id="rxAttachToEncounter" disabled>Vincular à visita</button>
+                </div>
+              </div>
+              <div class="card__body">
+                <label class="label">Itens</label>
+                <textarea class="textarea" id="rxItems" rows="10" placeholder="Clique nos medicamentos à esquerda para preencher aqui…"></textarea>
+                <label class="label">Campo livre</label>
+                <textarea class="textarea" id="rxFree" rows="6" placeholder="Orientações extras, ajustes manuais, observações…"></textarea>
+                <div class="muted tiny" style="margin-top: 10px;">Dica: você pode editar tudo manualmente após clicar nos protocolos.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DOCS -->
+        <section class="view" id="view-docs" hidden>
+          <div class="grid2">
+            <div class="card">
+              <div class="card__head">
+                <h2>Gerador de documentos</h2>
+              </div>
+              <div class="card__body">
+                <div class="stack">
+                  <label class="label">Paciente</label>
+                  <select class="input" id="docsPatientSelect"></select>
+
+                  <label class="label">Tipo</label>
+                  <select class="input" id="docsType">
+                    <option value="prontuario_resumo">Prontuário (resumo)</option>
+                    <option value="prontuario_completo">Prontuário (completo)</option>
+                    <option value="agenda_dia">Agenda do dia</option>
+                    <option value="recibo">Recibo</option>
+                    <option value="laudo">Laudo simples</option>
+                  </select>
+
+                  <label class="label">Conteúdo (quando aplicável)</label>
+                  <textarea class="textarea" id="docsText" rows="10" placeholder="Texto do recibo/laudo…"></textarea>
+
+                  <div class="row gap wrap">
+                    <button class="btn" id="docsGenerateBtn">Gerar PDF</button>
+                    <button class="btn btn--ghost" id="docsTodayBtn">Agenda de hoje</button>
+                  </div>
+
+                  <div class="muted tiny">PDF com borda elegante e paginação automática.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card__head">
+                <h2>Últimos documentos (referências)</h2>
+              </div>
+              <div class="card__body">
+                <div id="docRefList" class="list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BACKUP -->
+        <section class="view" id="view-backup" hidden>
+          <div class="grid2">
+            <div class="card">
+              <div class="card__head">
+                <h2>Backup</h2>
+              </div>
+              <div class="card__body">
+                <div class="stack">
+                  <button class="btn" id="exportBtn">Exportar backup (.btxbackup)</button>
+                  <label class="label">Importar backup</label>
+                  <input class="input" type="file" id="importFile" accept=".btxbackup,application/json" />
+                  <button class="btn btn--ghost" id="importBtn">Importar</button>
+                  <div class="muted tiny">Dica: exporte regularmente. Esse arquivo é sua “memória invencível”.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card__head">
+                <h2>Configurações</h2>
+              </div>
+              <div class="card__body">
+                <div class="stack">
+                  <label class="label">Nome do profissional</label>
+                  <input class="input" id="cfgName" placeholder="Seu nome" />
+                  <label class="label">Registro (CRO/CRM)</label>
+                  <input class="input" id="cfgReg" placeholder="Ex: CRO-PA 0000" />
+                  <label class="label">Contato</label>
+                  <input class="input" id="cfgContact" placeholder="Telefone / e-mail" />
+                  <label class="label">Endereço</label>
+                  <textarea class="textarea" id="cfgAddress" rows="3" placeholder="Endereço profissional"></textarea>
+                  <div class="row gap" style="justify-content:flex-end;">
+                    <button class="btn" id="saveCfgBtn">Salvar</button>
+                  </div>
+                  <div class="muted tiny">Esses dados entram automaticamente nos PDFs.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- jsPDF (CDN). Para offline total, depois a gente pode embutir local. -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "BTX Agenda & Prontuário",
+  "short_name": "BTX Clinic",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0A0C10",
+  "theme_color": "#0A0C10",
+  "description": "Agenda clínica + prontuário offline-first com receituário inteligente e PDFs elegantes.",
+  "icons": [
+    {"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
